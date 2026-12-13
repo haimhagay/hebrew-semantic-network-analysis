@@ -79,12 +79,12 @@
     cat(sprintf("NULL-MODEL COMPARISON (%s, %d simulations)\n", res$description, res$n_simulations))
     warn <- sna_null_diagnostics(res)
     if (length(warn)) { cat(strrep("!", 84), "\n"); for (w in warn) cat(strwrap(paste("WARNING:", w), 84), sep = "\n"); cat(strrep("!", 84), "\n") }
-    cat("All graph statistics tested here are UNWEIGHTED; weighted association graphs are projected/filtered before testing.\n")
-    cat(sprintf("Modularity here is UNWEIGHTED (median of %s runs per graph); the Network tab reports the WEIGHTED Q of the best partition - different quantities.\n",
+    cat("The tests use unweighted graphs after projection and filtering.\n")
+    cat(sprintf("Modularity here is the median unweighted value across %s runs per graph. Network analysis reports weighted Q for the selected partition.\n",
                 if (is.null(res$repeats)) "3" else res$repeats))
     cat(sprintf("Components: %s | Reachable node pairs: %.1f%% | Mean path length conditions on reachable pairs.\n",res$observed$components,100*res$observed$reachable_fraction))
-    if(!is.null(res$mixing_diagnostics))cat(sprintf("Incidence chain: %d distinct sampled states; mean changed incidence %.3f. Check sensitivity to mixing effort; this is not a convergence certificate.\n",res$mixing_diagnostics$unique_states,mean(res$mixing_diagnostics$changed_fraction)))
-    if(any(res$undefined>0))cat(sprintf("Undefined statistics in some simulations (%s); they are counted as exceedances, so the p-values are conservative.\n",
+    if(!is.null(res$mixing_diagnostics))cat(sprintf("Incidence randomization produced %d distinct sampled states. The mean fraction of entries that changed was %.3f. Check sensitivity to mixing effort. These summaries cannot establish convergence.\n",res$mixing_diagnostics$unique_states,mean(res$mixing_diagnostics$changed_fraction)))
+    if(any(res$undefined>0))cat(sprintf("Some simulations produced undefined statistics (%s). Counting these as exceedances makes the p-values conservative.\n",
       paste(names(res$undefined)[res$undefined>0], res$undefined[res$undefined>0], sep=": ", collapse=", ")))
     cat(strrep("=", 84), "\n")
     cat(sprintf("Density: %s | max-core size: %s%% of nodes (descriptive, not tested)\n\n",
@@ -95,26 +95,26 @@
     line("Assortativity",  res$observed$assortativity,   res$null_models$assortativity,   res$p_values$assortativity,   res$p_adjusted$assortativity)
     line("Max-core dens.", res$observed$core_density,    res$null_models$core_density,    res$p_values$core_density,    res$p_adjusted$core_density)
     cat("\n* Holm-adjusted p < 0.05 (family of five tests)\n\n")
-    cat("READING THE RESULTS (descriptive - deviation from THIS null model only):\n")
+    cat("Results under the selected null model\n")
     cat(strrep("-", 84), "\n")
     any_sig <- FALSE
     if (isTRUE(res$p_adjusted$transitivity < 0.05)) { any_sig <- TRUE
-      cat("- Clustering differs from what the selected null constraints produce.\n") }
+      cat("- Clustering differs from the null expectation.\n") }
     if (isTRUE(res$p_adjusted$avg_path_length < 0.05)) { any_sig <- TRUE
       nm <- mean(res$null_models$avg_path_length, na.rm = TRUE)
       cat(sprintf("- Average path length is %s than the null expectation.\n",
-                  ifelse(is.finite(nm) && res$observed$avg_path_length < nm, "SHORTER", "LONGER"))) }
+                  ifelse(is.finite(nm) && res$observed$avg_path_length < nm, "shorter", "longer"))) }
     if (isTRUE(res$p_adjusted$modularity < 0.05)) { any_sig <- TRUE
-      cat("- Community structure exceeds what the selected null constraints produce.\n") }
+      cat("- Modularity exceeds the null expectation.\n") }
     if (isTRUE(res$p_adjusted$assortativity < 0.05)) { any_sig <- TRUE
-      cat("- Degree mixing deviates from the null distribution.\n") }
+      cat("- Degree assortativity differs from the null expectation.\n") }
     if (isTRUE(res$p_adjusted$core_density < 0.05)) { any_sig <- TRUE
-      cat("- The densest k-core is denser than in rewired graphs (descriptive;\n  NOT a formal core-periphery test).\n") }
-    if (!any_sig) cat("- No available test detects a deviation after Holm correction; unavailable tests support no conclusion.\n")
-    cat("\nCaveats: these tests condition on the selected model, observed vocabulary, thresholds, pruning,\n")
-    cat("and the selected null constraints); it does not capture uncertainty from sampling or from\n")
-    cat("the threshold choice. 'Small-world' claims require jointly elevated\n")
-    cat("clustering AND short paths plus sensitivity checks - not one p-value.\n")
+      cat("- Density in the highest k-core exceeds the null expectation. This comparison alone cannot establish a core-periphery structure.\n") }
+    if (!any_sig) cat("- No available test met the Holm-adjusted threshold. Tests with missing results remain inconclusive.\n")
+    cat("\nThese results depend on the selected null model, vocabulary, thresholds, and pruning rules.\n")
+    cat("The tests do not account for variation due to sampling or the choice of thresholds.\n")
+    cat("A small-world interpretation requires evidence of both high clustering and short paths,\n")
+    cat("along with checks that these findings hold under alternative specifications.\n")
   })
 
   output$validationPlots <- renderPlot({

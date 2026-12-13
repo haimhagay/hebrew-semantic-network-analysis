@@ -1,12 +1,16 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "Please cite the software version used in your analysis."
 type: software
 title: "Hebrew Semantic Network Analysis"
 abstract: >-
-  A Shiny application for word scores, co-occurrence networks, community
-  detection, network comparison and statistical validation of Hebrew, English
-  and mixed-language corpora, with author-aware permutation tests, suggested
-  merges for Hebrew prefixes, centrality stability and reproducible project files.
+  Hebrew Semantic Network Analysis is an R Shiny application for studying
+  word use and co-occurrence in Hebrew, English, and bilingual texts.
+  Researchers can review Hebrew word forms in context and decide which
+  forms to count together. The application compares networks across groups
+  and periods. It supports permutation tests that account for repeated
+  authors and estimates the stability of centrality rankings and community
+  assignments across subsamples. Saved projects include the data, coding
+  rules, analysis settings, and results.
 authors:
   - given-names: Haim
     family-names: Hagay

@@ -53,7 +53,7 @@
 
   output$networkPlot <- renderPlot({
     nd <- networkData()
-    shiny::validate(need(nd, "No network to display - either click 'Build Network', or lower the edge-weight threshold / minimum node degree (the current filters removed all edges)."))
+    shiny::validate(need(nd, "No edges to display. Click Build network. If the graph is still empty, check the weight and degree thresholds."))
     current_network_plot("app")
   }, res = 120)
 
@@ -86,7 +86,7 @@
         span(paste("Size ·", metric$title, extent(values))),
         span(paste("Edge ·", edge_legend_name(nd$settings$weight_method), extent(nd$edges$weight))),
         if (!interactive && isTRUE(input$showUnstableEdges) && isTRUE(annotate_unstable(nd$graph)$mark))
-          span("Dashed · low bootstrap stability"),
+          span("Dashed lines · low inclusion across subsamples"),
         if (!interactive && identical(input$labelMode, "top") && isTRUE(input$showLabels) &&
             isTRUE(session$clientData$output_networkPlot_width < 560) && isTRUE(input$labelTopN > 10))
           span("Up to 10 labels in this view"))
@@ -114,7 +114,7 @@
   output$backboneWarning <- renderUI({
     if (isTruthy(input$edgeWeightMethod) && input$edgeWeightMethod %in% c("pmi", "ppmi", "npmi"))
       div(class = "stale-banner", icon("triangle-exclamation"),
-          "The disparity filter assumes additive weights (counts). With PMI-type weights its alpha is not a probability; prefer Count or the hypergeometric filter.")
+          "The disparity filter assumes additive weights such as counts. With PMI weights, alpha loses its probability interpretation. Consider Count or the hypergeometric filter.")
   })
 
   # Diagnostics: distributions that inform threshold / interpretation choices

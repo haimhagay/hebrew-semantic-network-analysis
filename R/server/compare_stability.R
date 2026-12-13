@@ -113,9 +113,9 @@
   })
   output$cmpSummary <- renderPrint({
     r <- compareResults(); i <- r$info; gl <- r$global
-    if (is.null(i$inputs)) cat("Saved comparison settings incomplete. Re-run to verify settings.\n")
+    if (is.null(i$inputs)) cat("Some settings are missing from the saved comparison. Run it again to record the current settings.\n")
     else if (!identical(i$inputs, comparison_inputs()))
-      cat("WARNING: Controls changed. Showing saved results and settings. Run the comparison to apply changes.\n")
+      cat("WARNING: Controls changed. These results use the saved settings. Run the comparison again to apply your changes.\n")
     cat(sprintf("A = %s  |  B = %s\n", r$labels[1], r$labels[2]))
     cat(sprintf("Subsets: %s. Documents with network vocabulary: A %d, B %d%s.\n", i$subsets, as.integer(i$docs_A), as.integer(i$docs_B),
                 if (!is.na(i$units_A)) sprintf("; authors: A %d, B %d", i$units_A, i$units_B) else ""))
@@ -127,18 +127,18 @@
                 i$tested_pairs, i$pairs, i$min_docs, i$min_units, if (is.na(i$units_A)) "documents" else "authors", i$tested_terms, i$statistic))
     cat(strrep("=", 84), "\n")
     if (is.finite(gl$p_correlation)) {
-      cat(sprintf("Whole network: correlation of edge strengths A vs B r = %.3f, permutation p = %.4f (low p: less similar than chance).\n", gl$correlation, gl$p_correlation))
+      cat(sprintf("Whole network: correlation of edge strengths between A and B, r = %.3f, permutation p = %.4f. A small p indicates lower agreement than expected under the permutation scheme.\n", gl$correlation, gl$p_correlation))
     } else {
       observed <- if (is.finite(gl$correlation)) sprintf("%.3f", gl$correlation) else "undefined"
       cat(sprintf("Whole network: correlation of edge strengths A vs B r = %s, permutation p unavailable.\n", observed))
     }
     cat(sprintf("Top-%d edges: overlap (Jaccard) = %.3f, permutation p = %.4f.\n", gl$top_k, gl$top_k_jaccard, gl$p_top_k))
-    cat(sprintf("Words with different centrality: %d at BH q < .05 (of %d).\n", sum(r$nodes$q < .05), nrow(r$nodes)))
-    cat(sprintf("Edges with different association: %d at BH q < .05 (of %d); Monte Carlo p-value step = %.4f.\n", sum(r$edges$q < .05), nrow(r$edges), 1 / (i$B + 1)))
-    cat("\nReading: the whole-network and word-level tests are the primary inference; edge-level results rank\n")
-    cat("effect sizes and are underpowered when many pairs are tested. Associations are descriptive of these\n")
-    cat(if (is.na(i$units_A)) "subsets. Document permutation assumes independent documents and ignores author clustering.\n"
-        else "subsets. Author-aware permutation accounts for clustering. Differences in authorship can remain.\n")
+    cat(sprintf("Terms with a difference in node strength at BH q < .05: %d of %d.\n", sum(r$nodes$q < .05), nrow(r$nodes)))
+    cat(sprintf("Pairs with a difference in edge strength at BH q < .05: %d of %d. Monte Carlo p-value step = %.4f.\n", sum(r$edges$q < .05), nrow(r$edges), 1 / (i$B + 1)))
+    cat("\nRead the network and node tests first. With many pairs, the edge tests may have limited power.\n")
+    cat("Report the size and direction of each difference alongside the adjusted q value.\n")
+    cat(if (is.na(i$units_A)) "The permutation treats documents as independent, including those from the same author.\n"
+        else "The permutation accounts for repeated authors. Group differences may still reflect who contributed to each group.\n")
   })
   cmp_plot <- function(r, rtl = TRUE) {
     e <- r$edges
@@ -251,12 +251,12 @@
   })
   output$csSummary <- renderPrint({
     r <- csResults()
-    cat(sprintf("Case dropping of %d %s (%d subsamples per proportion, 10%%-70%% dropped)%s.\n", r$units,
+    cat(sprintf("Subsampling from %d %s (%d subsamples per proportion, 10%%-70%% dropped)%s.\n", r$units,
                 if (r$unit == "documents") "documents" else paste0("units of '", r$unit, "'"), r$n_per,
                 if (r$scaled) "; count-based cut-offs scaled to the subsample size" else ""))
     cat(strrep("=", 70), "\n")
     for (m in names(r$cs)) cat(sprintf("%-12s CS(0.7) = %.1f  %s\n", m, r$cs[[m]],
-      if (r$cs[[m]] >= .5) "- stable: rankings can be reported" else if (r$cs[[m]] >= .25) "- acceptable; interpret rankings with care" else "- unstable: do not interpret rankings"))
+      if (r$cs[[m]] >= .5) "- ranks were relatively stable under subsampling" else if (r$cs[[m]] >= .25) "- interpret ranks with caution" else "- ranks were sensitive to the omitted observations"))
     for (m in names(r$cs)) {
       d <- r$samples[r$samples$measure == m, ]
       counts <- vapply(split(d$correlation, d$proportion_dropped), function(x)

@@ -302,7 +302,7 @@ sna_project_methods <- function(project) {
   source <- if (is.null(nd)) project$import else nd$snapshot$import
   raw <- if (is.null(nd)) project$raw_data else nd$snapshot$raw_data
   hash <- if (is.null(nd)) project$hashes$raw_data else manifest$network_raw_sha256
-  lines <- c("REPRODUCIBLE ANALYSIS RECORD — generated from the saved project", "",
+  lines <- c("Analysis record from the saved project", "",
     sprintf("Software: Hagay, H. (2026). Hebrew Semantic Network Analysis (Version %s) [Computer software]. https://github.com/haimhagay/hebrew-semantic-network-analysis", version), "",
     paste("Schema:", project$schema_version, "| Saved (UTC):", project$created_at),
     if (!is.null(nd)) "SOURCE AT NETWORK BUILD",
@@ -334,7 +334,7 @@ sna_project_methods <- function(project) {
         if (isTRUE(s$min_edge_sources > 0)) sprintf("and >= %s sources (column '%s')", s$min_edge_sources, fmt(s$support_column)) else "| no source minimum"),
       paste("Community method:", fmt(s$community_algorithm), "| Resolution:", sna_resolution(s), "| Seed:", fmt(s$seed)),
       paste("Result:", nrow(nd$nodes), "nodes,", nrow(nd$edges), "edges."),
-      "Removed tokens retain positions as padding; replaced/compounded phrases occupy one token.",
+      "Removed tokens leave gaps in the sequence. Replaced or compounded phrases occupy one position.",
       paste("Weighted path distances:", switch(if (is.null(s$distance_transform)) "inverse" else s$distance_transform,
         inverse = "1 / weight", neglog = "-log(weight) + sqrt(machine epsilon)", complement = "1 - weight + sqrt(machine epsilon)", s$distance_transform),
         "| Community restarts (best modularity kept):", if (is.null(s$community_restarts)) 1 else s$community_restarts),
@@ -359,8 +359,8 @@ sna_project_methods <- function(project) {
       if (nm == "bootstrap" && !is.null(v$method_comparison)) {
         cmp <- v$method_comparison
         lines <- c(lines, "Four community algorithms on matched subsets",
-          "The full fit for each method uses the build seed. Louvain and Leiden use best modularity, Infomap uses its own trials and Walktrap uses four steps.",
-          "Each method is compared to its full fit on common terms. Method pairs are compared within each graph.",
+          "Each algorithm uses the seed from the original network. Louvain and Leiden retain the partition with the highest modularity. Infomap uses its own trials. Walktrap uses four steps.",
+          "For each algorithm, the comparison with the full network uses shared terms. Comparisons between algorithms use the same graph.",
           "ARI percentiles exclude undefined comparisons. Joint groups are intersections of the four full partitions.",
           capture.output(dput(cmp$settings)), capture.output(print(cmp$methods, row.names = FALSE)),
           capture.output(print(cmp$pairs, row.names = FALSE)))
@@ -370,9 +370,9 @@ sna_project_methods <- function(project) {
         lines <- c(lines, "Community fit comparison",
           sprintf("%d draws, %d of %d units retained without replacement. Two fits per graph per draw.", v$B, v$m, v$n_units),
           "Shared-node comparisons restrict both partitions to common terms after fitting.",
-          "Valid ARI draws and descriptive percentiles. Undefined values are omitted.",
+          "The percentiles summarize draws with a defined ARI.",
           capture.output(print(d$summary, row.names = FALSE)),
-          "Mean best Jaccard per saved community over all draws. Empty subsets score zero.",
+          "For each saved community, the table reports the mean of its best Jaccard matches across draws. Empty subsets score zero.",
           capture.output(print(d$recovery, row.names = FALSE)))
       }
       lines <- c(lines, capture.output(dput(sna_analysis_metadata(v))))

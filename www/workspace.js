@@ -9,15 +9,15 @@
   const mobile = matchMedia("(max-width: 840px)");
   const networkTabs = ["network","Interactive Network","compare","temporal","validation","Export Network"];
   const descriptions = {
-    Stopwords: "Decide which terms to exclude from the analysis.",
-    Vocabulary: "Review frequencies, group variants and set publication labels.",
-    "Word Scores": "Measure word use in one corpus or across two groups.",
-    network: "Inspect connections and communities in your corpus.",
-    "Interactive Network": "Search for a term or select a node to inspect its neighbours.",
-    compare: "Test differences in associations between two subsets.",
-    temporal: "Follow terms and communities across time periods.",
-    validation: "Assess the evidence for your network structure and its stability.",
-    "Export Network": "Download results from the saved network build."
+    Stopwords: "Terms on the active lists are excluded unless you specify an exception.",
+    Vocabulary: "Check term frequencies before combining word forms or adding phrases.",
+    "Word Scores": "Count terms in one corpus or compare their use across groups or text columns.",
+    network: "Select a term in the Nodes table to read it in context.",
+    "Interactive Network": "Search for a term or select a node to see its neighbors.",
+    compare: "Compare the same term pairs across two groups or periods.",
+    temporal: "Compare term frequencies and community membership across periods.",
+    validation: "Compare the graph with a null model or assess how the results vary across subsamples.",
+    "Export Network": "Files reflect the settings used when you last built the network."
   };
   const labels = { "Data Preview": "Prepare", "Word Scores": "Analyze", validation: "Review" };
   const titles = { "Data Preview":"Data preview", network:"Network analysis",
@@ -50,9 +50,9 @@
     // The empty state occupies the plot area until a usable graph exists.
     $id("noBuild").hidden = noData || !needsBuild || built;
     $id("views").classList.toggle("empty", noData || (needsBuild && !built));
-    if (data) $id("pageTitle").textContent = loaded ? titles[active] : "Map connections between words";
-    $id("pageDescription").textContent = data ? (loaded ? "Review documents and choose a text column before analysis." :
-      "Explore Hebrew, English or mixed-language text on your computer.") : descriptions[active] || "";
+    if (data) $id("pageTitle").textContent = loaded ? titles[active] : "Hebrew Semantic Network Analysis";
+    $id("pageDescription").textContent = data ? (loaded ? "Check the retained rows and select the column that contains the text." :
+      "Import Hebrew or English texts, load the sample, or reopen a saved project.") : descriptions[active] || "";
     $id("changeSource").hidden = !data || !loaded;
     const importLabel = importing ? "Close import" : "Import data";
     $id("changeSource").querySelector("span").textContent = importLabel;

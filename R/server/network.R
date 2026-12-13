@@ -236,7 +236,7 @@
 
     if (s$stability) {
       if (s$community_algorithm %in% c("Walktrap", "Fastgreedy")) {
-        showNotification("Walktrap/Fastgreedy are (near-)deterministic - rerun-based stability is uninformative for them. Use Louvain/Leiden/Infomap, or the document bootstrap in the Validation tab.", type = "warning", duration = 8)
+        showNotification("Walktrap and Fastgreedy usually return the same partition on repeated runs. To assess sensitivity to sampling, use Network stability under Validation. To compare repeated fits, use Louvain, Leiden, or Infomap.", type = "warning", duration = 8)
       }
       V(g)$Stability <- compute_node_stability(g, V(g)$Community, s$community_algorithm, R = s$stability_runs, comm_weights = cw,resolution=s$community_resolution)
     } else {
@@ -399,7 +399,7 @@
   bootstrap_network <- function(tok_full, dfm_full, s, ref, B = 100, cluster = NULL, report_progress = NULL, fraction = 0.8, scale_thresholds = FALSE,
                                 rank_metric = "Strength", compare_fits = FALSE, compare_methods = FALSE) {
     n <- quanteda::ndoc(tok_full)
-    if (length(B)!=1 || !is.finite(B) || B<2 || B>5000 || B!=as.integer(B)) stop("Bootstrap samples must be an integer from 2 to 5000.")
+    if (length(B)!=1 || !is.finite(B) || B<2 || B>5000 || B!=as.integer(B)) stop("Enter a whole number of subsamples from 2 to 5000.")
     if (length(fraction)!=1 || !is.finite(fraction) || fraction<=0 || fraction>=1) stop("Subsample share must be strictly between 0 and 1.")
     if (n < 3L) stop("Network subsampling requires at least three documents.")
     ref_g <- ref$graph
@@ -459,7 +459,7 @@
       g_b <- tryCatch({
         { sb<-s_sub; if(!is.null(sb$support_ids))sb$support_ids<-sb$support_ids[idx]
           graph_from_edges(filter_edges(compute_edges(dfm_full[idx, ], tok_full[idx], sb), sb)$ed0, sb) }
-      }, error = function(e) stop(sprintf("Bootstrap resample %d failed: %s", b, conditionMessage(e))))
+      }, error = function(e) stop(sprintf("Network subsample %d failed: %s", b, conditionMessage(e))))
       if (compare_fits) {
         fa <- fit(ref_g, seeds[b, 3]); fb <- fit(ref_g, seeds[b, 4])
         draws$full_pair[b] <- sna_partition_stats(fa, fb)$ari
@@ -593,7 +593,7 @@
 
   netBootResults <- reactive({
     out <- netBootRun(); nd <- networkData(); req(nd)
-    shiny::validate(need(identical(out$run_id, nd$run_id), "Network rebuilt. Rerun the document bootstrap."))
+    shiny::validate(need(identical(out$run_id, nd$run_id), "The network has changed. Run Network stability again."))
     shiny::validate(need(!isTRUE(out$m >= out$n_units), "No units were dropped. Rerun with at least three units."))
     out
   })
@@ -628,17 +628,17 @@
                 s$nonempty, s$draws, s$median_shared, s$reference_nodes)),
       p(sprintf("Louvain and Leiden use %d starts at resolution %g. Infomap uses %d trials. Walktrap uses four steps.",
                 s$restarts, s$resolution, s$restarts)),
-      h5("How well does each partition hold up?"),
-      p("Groups and largest share describe the full graph. Median ARI compares each new full fit to the same method on each subset, using shared terms."),
+      h5("Stability within each algorithm"),
+      p("Groups and Largest share refer to the full network. For each algorithm, Median ARI summarizes agreement between the full network and its subsets, using only the terms they share."),
       small_table(c("Algorithm","Groups","Largest share","One-group subsets","Median ARI","Valid draws"), methods),
       if (any(d$methods$groups == 1 | d$methods$one_group_draws > 0))
-        p(class = "method-note", "Some fits put all words in one group. Such a fit cannot distinguish themes and automatically keeps every pair together."),
-      h5("Do the methods agree?"),
-      p("Each pair uses the same nodes and weights within a graph. ARI of 1 means identical partitions. Undefined comparisons are omitted from medians and shown as a dash."),
+        p(class = "method-note", "Some fits assign every term to the same community. Every pair then belongs to the same group, regardless of the terms involved."),
+      h5("Agreement between algorithms"),
+      p("Both algorithms in a pair use the same nodes and weights. An ARI of 1 indicates identical partitions. A dash marks an undefined comparison. Medians exclude undefined values."),
       small_table(c("Methods","Full ARI","Median subset ARI","Valid draws"), pairs),
       h5("Words grouped together by all four methods"),
-      p("A joint group contains words placed together by every method on the full graph. Each method can also include other words. Group numbers are local to each column."),
-      p("All present counts subsets retaining every member. Intact also requires all four methods to keep them together. Shares use all draws or only draws with complete presence. Single words have no co-assignment score."),
+      p("Each group lists the terms that all four methods place together in the full network. Individual methods may include additional terms. Community numbers apply only within their column."),
+      p("All present counts subsets that retain every member. Intact counts those in which all four methods also keep the members together. The two shares use all draws and draws with all members present, respectively. A single term has no co-assignment score."),
       DTOutput("methodTerms"),
       div(class = "btn-row", downloadButton("exportMethodTerms", "Word groups (CSV)"),
         downloadButton("exportMethodDraws", "Comparisons by draw (CSV)"),
@@ -690,13 +690,13 @@
       h4("Community agreement"),
       p(sprintf("%s%s · median %.1f of %d reference nodes shared per draw",
                 d$algorithm, trials, median(d$draws$shared_nodes), nrow(r$nodes))),
-      p("ARI measures agreement in group membership after accounting for chance. A value of 1 means identical partitions. The range shows the 10th to 90th percentiles across valid draws."),
+      p("The adjusted Rand index (ARI) measures agreement in community assignments after accounting for chance. An ARI of 1 indicates identical partitions. The range spans the 10th to 90th percentiles of valid draws."),
       div(class = "agreement-row agreement-head", span("Comparison"), span("Median ARI"), span("Range"), span("Valid draws")),
       rows,
-      p("Start with the two fits on the full graph. If they agree with each other but differ from the saved partition, the original result may be unusual. Compare the shared-node rows to assess changes after resampling. Both sources of variation can act together."),
-      p("Fewer than two shared nodes or a zero ARI denominator gives an undefined result. Low coverage can make agreement misleading."),
+      p("If the two new fits on the full network agree with each other but differ from the saved partition, the original fit may be unusual. The rows for shared nodes reflect both sampling variation and variation between fits."),
+      p("ARI is undefined when fewer than two nodes are shared or the denominator is zero. Check how many nodes the graphs share before interpreting agreement."),
       h5("Recovery of saved communities"),
-      p("Retained is the average share of each group’s nodes still present. Jaccard compares each saved group with its closest match. Lost and new members reduce overlap. Empty graphs count as zero recovery."),
+      p("Retained gives the mean proportion of a community’s original nodes that remain. Jaccard measures overlap with the closest matching community. Both gains and losses reduce overlap. Empty graphs score zero."),
       DTOutput("communityRecovery"),
       div(class = "btn-row",
         downloadButton("exportFitDraws", "Agreement by draw (CSV)"),
@@ -730,7 +730,7 @@
     if (is.null(r$method)) cat("WARNING: sampling method unavailable. Rerun the analysis before interpreting these results.\n\n")
     kept <- if (is.null(r$m) || is.null(r$n_units)) "unknown" else
       sprintf("%d/%d units (%.1f%%)", r$m, r$n_units, 100 * r$m / r$n_units)
-    cat(sprintf("DOCUMENT SUBSAMPLING (without replacement): %d subsamples of %s, %.1f%% requested, %s kept (%d produced a network)\n",
+    cat(sprintf("Sampling without replacement: %d subsamples of %s, %.1f%% requested, %s kept (%d produced a network)\n",
                 r$B, r$unit, 100 * frac, kept, sum(ok)))
     cat(strrep("=", 84), "\n")
     if (!any(ok)) { cat("No resample retained an edge under the selected filters.\n"); return(invisible(NULL)) }
@@ -748,7 +748,7 @@
       ex <- r$edges$expected_inclusion
       cat(sprintf("Baseline (support only): median expected inclusion = %.2f; observed minus expected, median = %+.2f.\n",
                   stats::median(ex, na.rm = TRUE), stats::median(inc - ex, na.rm = TRUE)))
-      cat("  Subsample networks are smaller than the reference by construction; compare inclusion with this baseline.\n")
+      cat("  Compare the inclusion rate with the rate expected from document support alone.\n")
     }
     if (!is.null(r$edges$support_upper_bound) && any(is.finite(r$edges$support_upper_bound)))
       cat(sprintf("Support-only upper bound (P[support >= minimum] in a subsample): median = %.2f. Inclusion cannot be expected to exceed it.\n",

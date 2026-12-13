@@ -73,7 +73,7 @@
     if (is.null(dfm_obj) || !quanteda::nfeat(dfm_obj)) { showNotification("Load data and choose the text column first.", type = "warning"); return() }
     fq <- quanteda.textstats::textstat_frequency(dfm_obj)
     method <- if (isTruthy(input$morphMethod)) input$morphMethod else "segment"
-    tryCatch(withProgress(message = "Analysing word forms...", value = .3, {
+    tryCatch(withProgress(message = "Checking word forms...", value = .3, {
       pc <- sna_prefix_candidates(fq$feature, fq$frequency, min_stem_chars = num_or(input$morphMinStemChars, 3),
                                   min_stem_freq = num_or(input$morphMinStemFreq, 2))
       uc <- NULL; unsplit <- character()
@@ -95,7 +95,7 @@
     x <- morphCandidates(); req(x)
     if (!nrow(x)) return(p("No candidate merges found."))
     hi <- x$Confidence %in% c("high", "very high")
-    div(class = "text-muted", sprintf("%d suggestions. Both methods agree on %d. The high and very high groups together cover %d forms. Select rows to review source documents before adding mappings.",
+    div(class = "text-muted", sprintf("Of %d suggestions, %d have support from both methods. In total, %d forms are rated high or very high. Select a row to read the original text before adding a rule.",
         nrow(x), sum(x$Confidence == "very high"), sum(hi)))
   })
   selectedMorph <- reactive({

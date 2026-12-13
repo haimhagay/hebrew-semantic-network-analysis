@@ -1,105 +1,127 @@
-[Home](../README.md) / Methods &nbsp; · &nbsp; [User guide](user-guide.md)
+[Home](../README.md) · [User guide](user-guide.md)
 
 # Methods and reporting
 
-**Hebrew Semantic Network Analysis · 6.6.1**
+Hebrew Semantic Network Analysis 6.6.1
 
-The graph represents co-occurrence under a chosen set of coding and filtering rules. An edge records an association in text. Establishing its meaning requires reading the source material.
+In the [practice exercise](user-guide.md#code-hebrew-by-hand), the edge between שיח ציבורי (*public discourse*) and קהילה (*community*) has a weight of 28. That number has a specific interpretation. We counted documents, treated שיח ציבורי as a phrase, and counted both קהילה and הקהילה as instances of the same term. A different definition of the document or a change in the dictionary can change the result.
 
 ## Define an edge
 
-**Same document** counts each distinct term pair at most once per document. If two words occur in five documents together and at least one occurs in twenty documents, their Count is 5 and their Jaccard similarity is 5 / 20 = 0.25.
+In **Same document** mode, a pair counts once in each document that contains both terms. Suppose five documents contain both words and twenty contain at least one. The count is 5. The Jaccard similarity is 5 / 20 = 0.25. The count gives the number of shared documents. Jaccard puts that count in relation to the number of documents that mention either term.
 
-**Sliding window** counts nearby occurrences. A radius of three checks up to three token positions on either side. A pair can contribute more than once per document. Removed tokens retain padding and a compounded phrase occupies one position. Select **Prevent windows crossing sentence boundaries** if the question concerns within-sentence context.
+In **Sliding window** mode, a pair can count several times in one document. A radius of three includes terms up to three token positions on either side of a word. Removed tokens leave gaps in the sequence. A phrase treated as a single term occupies one position. Select **Prevent windows crossing sentence boundaries** to restrict the count to pairs within sentences.
 
-| Measure | Interpretation | Available context |
+| Weight | Calculation | Mode |
 | --- | --- | --- |
-| Count | Number of shared documents or nearby occurrences | Both |
-| Jaccard | Intersection divided by union of document sets | Document |
-| Dice | Twice the intersection divided by the sum of the two document frequencies | Document |
-| Cosine | Intersection divided by the geometric mean of document frequencies | Document |
-| PMI | Base-2 log of the observed-to-expected ratio, `log2(P(x,y) / (P(x) × P(y)))` | Both |
+| Count | Number of documents containing both terms, or number of occurrences within the window | Both |
+| Jaccard | Number of documents containing both terms divided by the number containing either term or both | Document |
+| Dice | Twice the number of shared documents divided by the sum of the two document frequencies | Document |
+| Cosine | Number of shared documents divided by the geometric mean of the two document frequencies | Document |
+| PMI | Base-2 logarithm of the ratio of observed to expected co-occurrence under independence, `log2(P(x,y) / (P(x) × P(y)))` | Both |
 | PPMI | PMI with negative values set to zero | Both |
-| nPMI | PMI normalized by the information content of the joint event | Both |
+| nPMI | PMI divided by the information content of the joint event | Both |
 
-Document PMI uses nonempty documents. Window PMI derives joint and marginal probabilities from the co-occurrence matrix. Rare pairs can have high association scores. Inspect their supporting documents and the number of distinct sources.
+For document PMI, the denominator includes only documents with at least one retained term. For window PMI, the app estimates joint and marginal probabilities from the co-occurrence matrix. A rare pair can have a high PMI. Report how many documents and distinct sources contributed to it.
 
 ## Decide what to retain
 
-1. Set minimum term frequency and document frequency. Specify document and, where relevant, source support for pairs. Ten documents by one author provide only one distinct source.
-2. Choose one edge filter below. The graph retains finite, strictly positive weights. An absent edge could reflect vocabulary selection, low support, a nonpositive association or filtering.
-3. Choose **Degree (single pass)** or **k-core (iterative pruning)**. In the first case, losing a neighbor can leave a retained node below the initial cutoff. A k-core repeats removal until all remaining nodes meet the cutoff. Record any restriction to the largest connected component.
+Term frequency counts occurrences. Document frequency counts documents containing the term. The corresponding cutoffs determine which terms enter the analysis. For a pair of terms, support can be expressed in documents or distinct sources. Ten documents by one author contribute ten documents but only one source.
 
-| Edge filter | Decision rule |
+The app retains only finite, positive edge weights. After applying the support criteria, it uses one of the following filters.
+
+| Filter | Which edges remain? |
 | --- | --- |
-| Minimum weight | Keep weights at or above a cutoff in the selected measure's units. |
-| Percentile | Keep weights at or above the chosen quantile of eligible positive weights. Ties can increase the proportion retained. |
-| Hypergeometric | In document mode, test pair overlap against term frequencies and apply Benjamini–Hochberg (BH) adjustment across all possible term pairs. The app uses a strict *q* cutoff. Dependence among documents matters for interpretation. |
-| Disparity backbone | Assess how each endpoint distributes its strength. Prefer additive weights such as counts. An edge passes when at least one eligible endpoint falls strictly below the chosen alpha. A degree-one endpoint cannot qualify on its own. The app retains an isolated two-node pair by convention, without a significance test. |
+| Minimum weight | Edges whose weight equals or exceeds the threshold, expressed in units of the selected measure. |
+| Percentile | Edges at or above the selected quantile of eligible positive weights. All ties at the cutoff remain. |
+| Hypergeometric | In document mode, the test compares observed overlap with the overlap expected given each term’s document frequency. The Benjamini–Hochberg (BH) adjustment covers all possible term pairs. The adjusted *q* value must fall strictly below the cutoff. Dependence among documents can affect interpretation. |
+| Disparity backbone | At each endpoint, the filter evaluates the edge’s share of that node’s total strength. The tail probability at one or both eligible endpoints must fall strictly below the chosen alpha. An endpoint with degree one cannot qualify on its own. The app retains an isolated pair of degree-one nodes without a test. The filter assumes additive weights such as counts. |
 
-Decide which thresholds make sense for the research design. Use **Diagnostics** to compare nearby choices and report how much the main findings change. Selecting the graph with the smallest null-model *p* value makes that result difficult to interpret.
+The node filter also affects the final graph. **Degree (single pass)** removes nodes below the cutoff once. A surviving node may then lose enough neighbors to fall below the cutoff. **k-core (iterative pruning)** repeats the procedure until every remaining node meets the criterion. Report whether the analysis was restricted to the largest connected component.
+
+An absent edge may therefore reflect the coding rules or the filters, even when two terms occur together. Use **Diagnostics** to examine nearby thresholds. Choosing a threshold because it yields the smallest null-model *p* value makes that test difficult to interpret.
 
 ## Interpret nodes and communities
 
-**Degree** counts retained neighbors. **Strength** sums their edge weights. **Betweenness** depends on shortest paths, so record how weights were converted to distances. Layout positions serve the figure and can change when the layout changes.
+**Degree** counts a node’s neighbors in the retained network. **Strength** sums the weights of its incident edges. **Betweenness** depends on shortest paths, so the conversion of edge weights to distances matters. Moving nodes in the figure changes none of these measures.
 
-The community options include Louvain, Leiden, Walktrap, Fastgreedy and Infomap. Record the algorithm, resolution where supported, restarts or trials and the basis for naming groups. Community numbers identify groups within a partition. Compare membership before treating similarly numbered communities in different runs as the same group.
+The app offers Louvain, Leiden, Walktrap, Fastgreedy, and Infomap. Record the algorithm, resolution where applicable, and number of restarts or trials. A community number identifies a group within a particular partition. When comparing runs, identify corresponding groups by the terms they contain. Explain how the terms and the passages in which they occur informed your choice of community names.
 
 ## Choose a comparison
 
-**Word scores** address differences in term use. Read raw frequency alongside group size. TF-IDF comparisons use mean document scores with shared inverse document frequencies. For log-odds, record the prior and its scale. The standardized score and the log-odds estimate are on different scales. Bootstrap intervals apply to the estimate. For log-likelihood keyness, inspect the effect size as well as the test statistic.
+### Individual terms
 
-**Compare networks** addresses differences in associations. Build a document network, define two groups or date ranges and check the pooled support rules. Select the scope of tested pairs. Missing source IDs can exclude rows when using an author column. Inspect the counts and warnings.
+Under **Word scores**, interpret raw frequencies in light of group size. TF-IDF comparisons use the mean document score in each group and a common set of inverse document frequencies. For log-odds, report the prior and its scale. The bootstrap interval applies to the log-odds estimate. The standardized score has a different scale. For log-likelihood keyness, report the effect size alongside the test statistic.
 
-- **Share of documents** compares the fraction of eligible documents containing both terms. **nPMI** uses the positive part of normalized PMI. The comparison measure is independent of the display weight.
-- An estimated difference is A minus B. The app reports network-wide summaries, edge differences and node-strength differences over the tested pairs. BH adjustment applies separately to edge and node tests.
-- With distinct authors in each group, the permutation moves whole authors between groups. With shared authors, the within-author design shuffles labels inside each author while preserving their group counts. With no ID selected, it shuffles documents. Check whether these exchanges are defensible for the study, especially for ordered dates or paired responses.
+### Associations between terms
 
-**Time comparison** describes a series of periods. Record how timestamps without offsets were interpreted, the analysis time zone, period boundaries, period sizes and any scaling of count thresholds.
+Under **Compare networks**, define two groups or date ranges after building a document network. Specify the pooled support thresholds and whether the analysis covers only edges retained in the graph. Check how many documents contain at least one retained term. With an author column selected, documents with missing IDs are excluded from the comparison.
+
+**Share of documents** gives the proportion of eligible documents in each group that contain both terms. **nPMI** uses the positive part of normalized PMI. Select this measure separately from the weight used in the figure.
+
+The app subtracts the value in B from the value in A. It reports the correlation between edge strengths across groups and the overlap of the strongest edges. It also compares individual edges and node strengths over the tested pairs. BH adjustment applies separately to the edge tests and the node tests.
+
+The permutation scheme depends on who contributed the documents.
+
+| Source structure | What the permutation changes |
+| --- | --- |
+| Each author contributes to one group | The app reassigns authors to groups, keeping each author’s documents together. |
+| Authors contribute to both groups | Labels are shuffled within each author, preserving that author’s group counts. Authors who contributed to only one group keep their labels. |
+| No source ID selected | Documents move independently between groups. |
+
+A permutation test assumes that the proposed exchanges are plausible under the null hypothesis. Consider the order of observations when comparing dates and the pairing of responses when the same people contribute to both conditions.
+
+### Change over time
+
+**Time comparison** describes successive periods. Report their boundaries and sample sizes, the time zone assigned to timestamps without offsets, and the time zone used to define each day. State whether count thresholds were scaled to period size. A change in the composition of authors can affect rates even when the rates account for the volume of text.
 
 ## Check stability
 
-In **Validation → Network stability**, the default draw keeps 80% of the selected units **without replacement** and rebuilds the graph. Choose documents or a suitable cluster ID. Report the fraction, number of draws, unit and whether count cutoffs were scaled.
+Under **Validation → Network stability**, each draw retains 80% of the selected units by default. The app samples without replacement and rebuilds the network. Select rows for independent documents or an ID column to keep documents from each source together. Report the unit, fraction retained, number of draws, and treatment of count thresholds.
 
-- Inspect node and edge inclusion alongside observed support. A rare edge can disappear simply because its supporting documents were omitted.
-- Read the adjusted Rand index (ARI) with shared-node coverage. High agreement on a small intersection can conceal substantial node loss. Examine recovery of individual communities as well.
-- **Compare repeated community fits** helps distinguish variation across fits of the same graph from variation across samples.
-- **Compare four community algorithms on the same samples** evaluates Louvain, Leiden, Infomap and Walktrap on matched subsets. Check valid draws and one-community solutions before interpreting agreement.
-- **Centrality stability** examines sensitivity to omitted units. **Resolution** explores how the partition changes with resolution. Percentiles across subsamples describe variation under this procedure.
+An edge supported by few documents may disappear when one of them is omitted. Read inclusion rates alongside the original support counts. The adjusted Rand index (ARI) compares community assignments for nodes present in both graphs. High agreement can coincide with the loss of many nodes. Report the proportion of shared nodes and examine how well each community was recovered.
+
+- **Compare repeated community fits** estimates how much the partition varies when the algorithm runs again on the same graph. Compare this variation with the changes across subsets.
+- **Compare four community algorithms on the same samples** fits Louvain, Leiden, Infomap, and Walktrap to the same subsets. Check how many draws yielded valid comparisons and how often a method assigned all nodes to one community.
+- **Centrality stability** assesses how rankings change as more units are omitted. **Resolution** shows how the partition changes across resolution values. The reported subsample percentiles describe variation under the specified sampling procedure.
 
 ## Choose a null model
 
-Under **Validation → Null model**, rewiring preserves node degrees in the filtered graph. Incidence randomization preserves the number of distinct terms per document and the number of documents per term. It requires document mode without source-support filtering. Restricting trades to one author at a time can leave few possible changes.
+Under **Validation → Null model**, the two options hold different features of the data constant.
 
-Review mixing diagnostics and warnings. The app applies Holm correction across five tests. Compare the observed **unweighted** measures with their reference values in the same table. Weighted modularity elsewhere in the app answers a different question. To test a group difference, use a direct comparison. Separate significance tests within two groups cannot establish that they differ.
+**Rewiring** preserves each node’s degree in the filtered graph. **Incidence randomization** preserves the number of distinct terms in each document and the number of documents containing each term. The latter requires document mode with source-support filtering turned off. Restricting exchanges to documents by the same author can leave few possible exchanges. Review the mixing diagnostics and check whether the results change with additional mixing.
+
+The app applies the Holm correction across five tests. All five use unweighted graphs. Compare the observed modularity with the simulated values in the same table. The main network display reports weighted modularity.
+
+To assess whether two groups differ, use a direct comparison. A significant result in one group and a nonsignificant result in the other do not by themselves establish a difference between groups.
 
 ## Reporting checklist
 
-- [ ] Define the corpus, document unit, exclusions, retained rows, distinct sources and handling of repeated observations.
-- [ ] Archive the language profile, stopwords, mappings, phrases, negation rules and any accepted morphology suggestions.
-- [ ] Record the context, support rules, weights, filters, node pruning and final graph size.
-- [ ] Report centrality settings, community algorithm, restarts, resolution and the evidence used to interpret groups.
-- [ ] State the comparison design, sampling unit, repetitions, seed where available, adjustment family, effect sizes and sensitivity results.
-- [ ] Save the methods summary, manifest, settings, results and [software citation](../CITATION.cff). Review files for identifying information before sharing.
+- [ ] Describe the corpus and define a document. Report exclusions, retained rows, distinct sources, and repeated observations.
+- [ ] Record the language profile and negation rules. Retain the stopword lists, mappings, phrases, and any accepted changes to Hebrew forms.
+- [ ] Specify the co-occurrence unit, support requirements, weights, and filters. Give the final numbers of nodes and edges.
+- [ ] Describe the centrality measures and community algorithm. Include restarts, resolution, and the evidence for the community names.
+- [ ] For each comparison, give the design, sampling unit, repetitions, random seed where available, family of tests adjusted together, effect sizes, and sensitivity results.
+- [ ] Archive the methods summary, manifest, settings, results, and [software citation](../CITATION.cff). Check for identifying information before sharing files.
 
-For a reproducible package environment, run `Rscript setup.R --snapshot` on the analysis machine and archive the generated `renv.lock`. In a separate project environment with that lockfile, use `Rscript setup.R --restore`. Archive any optional model details separately.
+To record the package versions used in a study, run `Rscript setup.R --snapshot` on the analysis computer and retain the resulting `renv.lock`. In a separate project environment with that file, run `Rscript setup.R --restore`. Record any optional language model separately.
 
 ## Run the tests
 
-From the extracted project directory, after setup, run the following commands in a terminal.
+After setup, run these commands in a terminal from the extracted project directory.
 
 ```sh
 Rscript --vanilla tests/run_tests.R
 Rscript --vanilla tests/e2e_server.R
 ```
 
-The tests use synthetic inputs. The optional Hebrew model test skips when the model is absent. To include it, download the model under **Vocabulary → Hebrew forms** before running the tests.
+The tests use synthetic data. The Hebrew model test runs only when the model is present. To include it, download the model from **Vocabulary → Hebrew forms** first.
 
-For the optional browser check, install Node.js, Playwright and Chromium. Start the app in one terminal and run the second command in another.
+The optional browser test requires Node.js, Playwright, and Chromium. Start the app with the first command. Run the second in a separate terminal.
 
 ```sh
 Rscript -e 'shiny::runApp(".", host="127.0.0.1", port=4877, launch.browser=FALSE)'
 node tests/workspace.cjs 4877
 ```
 
-[Back to the user guide](user-guide.md)
+[User guide](user-guide.md)

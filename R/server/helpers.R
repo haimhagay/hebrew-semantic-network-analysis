@@ -421,7 +421,7 @@
       p <- p + geom_edge_link0(aes(edge_width = weight, edge_linetype = ifelse(unstable, "unstable", "stable")),
                               colour = edge_col, edge_alpha = edge_alpha) +
         scale_edge_linetype_manual(values = c(stable = "solid", unstable = "dashed"),
-                                   labels = c(stable = "stable", unstable = "unstable (bootstrap)"),
+                                   labels = c(stable = "stable", unstable = "low inclusion across subsamples"),
                                    name = "Edge stability",
                                    guide = if (style == "export" && show_size_legend) "legend" else "none")
     } else {
@@ -535,7 +535,7 @@
     if (!isTRUE(input$showUnstableEdges)) return(list(g = g, mark = FALSE))
     r <- tryCatch(netBootResults(), error = function(e) NULL)
     if (is.null(r) || !identical(r$run_id, networkData()$run_id)) {
-      showNotification("To mark unstable edges, first run the document bootstrap (Validation tab) for this network.", type = "warning", duration = 6)
+      showNotification("To mark edges with low inclusion rates, run Network stability under Validation for this network.", type = "warning", duration = 6)
       return(list(g = g, mark = FALSE))
     }
     ge <- igraph::as_data_frame(g, what = "edges")
@@ -543,7 +543,7 @@
     key_r <- paste(pmin(r$edges$from, r$edges$to), pmax(r$edges$from, r$edges$to), sep = "‖")
     inc <- r$edges$inclusion[match(key_g, key_r)]
     if (length(key_g) != length(key_r) || anyNA(inc)) {
-      showNotification("The bootstrap results refer to a different network - rerun the bootstrap for the current build.", type = "warning", duration = 6)
+      showNotification("These results refer to a different network. Run Network stability again for the current network.", type = "warning", duration = 6)
       return(list(g = g, mark = FALSE))
     }
     cutoff <- if (is.numeric(input$unstableCutoff) && length(input$unstableCutoff) == 1) input$unstableCutoff else 0.5
