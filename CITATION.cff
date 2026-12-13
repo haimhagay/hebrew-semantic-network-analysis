@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Hebrew Semantic Network Analysis"
+abstract: >-
+  A Shiny application for word scores, co-occurrence networks, community
+  detection, network comparison and statistical validation of Hebrew, English
+  and mixed-language corpora, with author-aware permutation tests, suggested
+  merges for Hebrew prefixes, centrality stability and reproducible project files.
+authors:
+  - given-names: Haim
+    family-names: Hagay
+version: "6.6.1"
+date-released: "2026-12-12"
+license: MIT
+repository-code: "https://github.com/haimhagay/hebrew-semantic-network-analysis"
+url: "https://github.com/haimhagay/hebrew-semantic-network-analysis"
+keywords:
+  - semantic network analysis
+  - text analysis
+  - Hebrew
+  - co-occurrence networks
+  - community detection
+  - R
+  - Shiny
